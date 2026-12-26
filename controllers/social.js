@@ -1,7 +1,7 @@
 import { route, fail, requireUser, str } from './router';
 import {
   Users, Messages, Notifications, CoinTx, Reports, Contacts, Listings, Applications, Bookings, Tournaments, Arenas,
-  miniUser, addCoins, notify, isPremium, selfUser, presentArena, presentListing,
+  miniUser, addCoins, notify, isPremium, selfUser, presentArena, presentListing, demoActive,
 } from '@/models';
 import { TASKS, PLANS, catById } from '@/lib/constants';
 import { ymd, addDays } from '@/lib/util';
@@ -52,6 +52,8 @@ route('POST', '/premium', async (ctx) => {
     if ((u.coins || 0) < plan.coin) fail(400, `Kifayət qədər coin yoxdur (${plan.coin} lazımdır)`);
     addCoins(u.id, -plan.coin, `${plan.name} üzvlük (30 gün)`);
   } else if (method !== 'card') fail(400, 'Ödəniş üsulunu seçin');
+  // Bank ödəniş şlüzü qoşulana qədər kart yalnız demo rejimində simulyasiya olunur.
+  else if (!demoActive()) fail(400, 'Kartla ödəniş hələ aktiv deyil — Premium-u coin ilə aktivləşdirin');
   const base = isPremium(u) ? new Date(u.premium.until) : new Date();
   u.premium = { plan: plan.id, until: addDays(base, 30).toISOString(), since: new Date().toISOString() };
   if (plan.id === 'elite') addCoins(u.id, 500, 'Elite aylıq bonus');

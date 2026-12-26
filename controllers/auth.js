@@ -1,11 +1,13 @@
-import { route, fail, requireUser, str } from './router';
+import { route, fail, reject, requireUser, str, clientIp } from './router';
 import { hashPassword, verifyPassword, createSession, destroySession } from '@/lib/auth';
-import { Users, selfUser, addCoins, notify } from '@/models';
+import { Users, selfUser, addCoins, notify, Rate, demoActive, DEMO_LOGINS, MEDIA_IMG_RE } from '@/models';
 import { ALL_CATS, AREAS, LEVELS, CITIES } from '@/lib/constants';
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const MIN = 60 * 1000;
 const validSports = (arr) => (Array.isArray(arr) ? arr.filter((s) => ALL_CATS.some((c) => c.id === s)).slice(0, 8) : []);
 const validArea = (a) => (AREAS.some((x) => x.id === a) ? a : 'nesimi');
+const isDemoAccount = (email) => demoActive() && DEMO_LOGINS.includes(String(email || '').toLowerCase());
 
 route('POST', '/auth/register', async (ctx) => {
   const b = await ctx.body();
@@ -16,6 +18,10 @@ route('POST', '/auth/register', async (ctx) => {
   if (!EMAIL_RE.test(email)) fail(400, 'E-mail ünvanı düzgün deyil');
   if (password.length < 6) fail(400, 'Şifrə ən azı 6 simvol olmalıdır');
   if (Users.byEmail(email)) fail(409, 'Bu e-mail ilə artıq hesab var');
+  // Bir şəbəkədən saatda ən çox 5 hesab — spam və dəvət bonusunun sui-istifadəsinə qarşı.
+  const rk = `register:${clientIp(ctx.req)}`;
+  if (Rate.blocked(rk, 5)) fail(429, 'Bu şəbəkədən çox sayda hesab yaradılıb. Bir saat sonra yenidən cəhd edin.');
+  Rate.hit(rk, 60 * MIN);
 
   const role = b.role === 'business' ? 'business' : 'user';
   const u = Users.create({
@@ -34,22 +40,33 @@ route('POST', '/auth/register', async (ctx) => {
     addCoins(u.id, 25, 'Dəvət kodu bonusu');
     notify(inviter.id, 'coin', `${u.name} sənin dəvət kodunla qoşuldu: +75 coin`, '/kabinet?tab=coin');
   }
-  createSession(u.id);
+  await createSession(u.id);
   return { user: selfUser(u) };
 });
 
 route('POST', '/auth/login', async (ctx) => {
   const b = await ctx.body();
-  const u = Users.byEmail(b.email);
-  if (!u || !verifyPassword(b.password || '', u.password)) fail(401, 'E-mail və ya şifrə yanlışdır');
+  const email = str(b.email, 120).toLowerCase();
+  // Şifrə təxmininə qarşı: 15 dəqiqədə e-mail üzrə 5, IP üzrə 30 uğursuz cəhd.
+  // Hamının istifadə etdiyi demo hesablar e-mail üzrə bloklanmır (kimsə onları qəsdən kilidləməsin).
+  const ek = isDemoAccount(email) ? null : `login:${email}`;
+  const ik = `login-ip:${clientIp(ctx.req)}`;
+  if ((ek && Rate.blocked(ek, 5)) || Rate.blocked(ik, 30)) fail(429, 'Çox sayda uğursuz cəhd. 15 dəqiqə sonra yenidən yoxlayın.');
+  const u = Users.byEmail(email);
+  if (!u || !verifyPassword(b.password || '', u.password)) {
+    if (ek) Rate.hit(ek, 15 * MIN);
+    Rate.hit(ik, 15 * MIN);
+    return reject(401, 'E-mail və ya şifrə yanlışdır'); // reject — cəhd sayğacı yadda qalsın
+  }
   if (u.banned) fail(403, 'Hesabınız moderasiya tərəfindən bloklanıb');
+  if (ek) Rate.clear(ek);
   u.lastSeen = new Date().toISOString();
-  createSession(u.id);
+  await createSession(u.id);
   return { user: selfUser(u) };
 });
 
-route('POST', '/auth/logout', () => {
-  destroySession();
+route('POST', '/auth/logout', async () => {
+  await destroySession();
   return { ok: true };
 });
 
@@ -72,7 +89,7 @@ route('PATCH', '/me', async (ctx) => {
   if (b.sports !== undefined) patch.sports = validSports(b.sports);
   if (b.avatar !== undefined) {
     const a = str(b.avatar, 300);
-    if (a && !/^\/(media\/img|api\/media)\//.test(a)) fail(400, 'Şəkil ünvanı düzgün deyil');
+    if (a && !MEDIA_IMG_RE.test(a)) fail(400, 'Şəkil ünvanı düzgün deyil');
     patch.avatar = a || null;
   }
   Users.update(u.id, patch);
@@ -81,6 +98,7 @@ route('PATCH', '/me', async (ctx) => {
 
 route('POST', '/me/password', async (ctx) => {
   const u = requireUser(ctx);
+  if (isDemoAccount(u.email)) fail(403, 'Demo hesabın şifrəsi dəyişdirilə bilməz — bu hesabla hamı sınayır');
   const b = await ctx.body();
   if (!verifyPassword(b.current || '', u.password)) fail(400, 'Cari şifrə yanlışdır');
   if (String(b.next || '').length < 6) fail(400, 'Yeni şifrə ən azı 6 simvol olmalıdır');

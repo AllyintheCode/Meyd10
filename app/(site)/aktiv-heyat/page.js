@@ -1,3 +1,4 @@
+import { loadDb } from '@/lib/db';
 import { currentUserRecord } from '@/lib/auth';
 import { queryListings } from '@/controllers/listings';
 import { Users, publicUser } from '@/models';
@@ -6,8 +7,10 @@ import ActiveLife from '@/views/pages/ActiveLife';
 
 export const metadata = { title: 'Aktiv Həyat — gym, qaçış, velosiped partnyoru' };
 
-export default function ActiveLifePage({ searchParams }) {
-  const u = currentUserRecord();
+export default async function ActiveLifePage({ searchParams }) {
+  const sp = { ...(await searchParams) };
+  await loadDb();
+  const u = await currentUserRecord();
   const listings = queryListings({ group: 'active' }, u?.id);
   const counts = listings.reduce((m, l) => ({ ...m, [l.cat]: (m[l.cat] || 0) + 1 }), {});
   const coaches = Users.where((x) => x.coach && !x.banned).map(publicUser);
@@ -22,7 +25,7 @@ export default function ActiveLifePage({ searchParams }) {
         img="/media/img/w-run-night.webp"
         crumbs={[[null, 'Aktiv Həyat']]}
       />
-      <ActiveLife key={JSON.stringify(searchParams)} listings={listings} coaches={coaches} initial={searchParams} counts={counts} />
+      <ActiveLife key={JSON.stringify(sp)} listings={listings} coaches={coaches} initial={sp} counts={counts} />
     </>
   );
 }

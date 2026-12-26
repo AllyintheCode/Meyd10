@@ -461,8 +461,8 @@
 .pr-flag { position: absolute; top: -13px; right: 26px; padding: 5px 14px; border-radius: 999px; background: var(--neon); color: #031000; font-size: 12px; font-weight: 800; }
 .pr-ic { width: 44px; height: 44px; border-radius: 14px; display: grid; place-items: center; background: var(--neon-dim); color: var(--neon); }
 .pr-elite .pr-ic { background: rgba(255, 210, 90, 0.12); color: var(--gold); }
-.pr-price { display: flex; align-items: baseline; gap: 8px; margin-top: 8px; }
-.pr-price b { font-size: clamp(44px, 4.4vw, 64px); line-height: 1; letter-spacing: -0.04em; }
+.pr-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin-top: 8px; }
+.pr-price b { font-size: clamp(44px, 4.4vw, 64px); line-height: 1; letter-spacing: -0.04em; white-space: nowrap; }
 .pr-price span { color: var(--mut); }
 .pr-coin { display: inline-flex; align-items: center; gap: 6px; color: var(--neon); font-size: 13.5px; font-weight: 600; }
 .pr-coin svg { width: 16px; height: 16px; }
@@ -540,7 +540,7 @@ a.cx-i:hover { border-color: var(--neon-line); transform: translateY(-3px); }
 .au-demo { margin-top: 28px; }
 .au-or { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--dim); text-transform: uppercase; letter-spacing: 0.12em; }
 .au-or i { flex: 1; height: 1px; background: var(--line); }
-.au-demo-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
+.au-demo-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 14px; }
 .au-dc { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 14px; border-radius: 16px; background: var(--s1); border: 1px solid var(--line); text-align: left; transition: 0.25s; min-width: 0; }
 .au-dc > svg { width: 20px; height: 20px; color: var(--neon); }
 .au-dc b { display: block; font-size: 14px; }

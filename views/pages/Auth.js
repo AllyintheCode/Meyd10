@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  Mail, Lock, Eye, EyeOff, User, Phone, ArrowRight, ArrowLeft, Building2, Gamepad2, Shield, Check, Gift, MapPin, Sparkles,
+  Mail, Lock, Eye, EyeOff, User, Phone, ArrowRight, ArrowLeft, Building2, Gamepad2, Check, Gift, MapPin, Sparkles,
 } from 'lucide-react';
 import { useApp } from '../providers';
 import { api } from '../lib/api';
@@ -19,10 +19,10 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 export const safeNext = (n) => (typeof n === 'string' && n.startsWith('/') && !n.startsWith('//') && !n.startsWith('/giris') && !n.startsWith('/qeydiyyat') ? n : '');
 export const homeFor = (u) => (u?.role === 'admin' ? '/admin' : u?.role === 'business' ? '/business/panel' : '/kabinet');
 
+// Yalnız demo rejimində göstərilir. Admin hesabı burada heç vaxt olmur — onun şifrəsi ADMIN_PASSWORD-dədir.
 const DEMOS = [
   ['Oyunçu', 'demo@meyd10.az', 'demo123', Gamepad2],
   ['Biznes', 'biznes@meyd10.az', 'biznes123', Building2],
-  ['Admin', 'admin@meyd10.az', 'admin123', Shield],
 ];
 
 const FLOAT_CARDS = [
@@ -50,12 +50,14 @@ function AuthSide({ business, players }) {
         <motion.h2 className="au-slogan" initial={{ opacity: 0, y: 40 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 1, ease: EASE, delay: 0.3 }}>
           Rəqabət.<br />Aktivlik.<br /><span className="neon glow-text">Həyat.</span>
         </motion.h2>
-        <motion.div className="au-proof" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9 }}>
-          <div className="au-avs">
-            {[3, 7, 11, 14, 5].map((n) => <img key={n} src={`/media/img/av-${n}.webp`} alt="" />)}
-          </div>
-          <span className="small"><b className="neon">{players}+</b> oyunçu artıq meydandadır</span>
-        </motion.div>
+        {players >= 10 && (
+          <motion.div className="au-proof" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.9 }}>
+            <div className="au-avs">
+              {[3, 7, 11, 14, 5].map((n) => <img key={n} src={`/media/img/av-${n}.webp`} alt="" />)}
+            </div>
+            <span className="small"><b className="neon">{players}+</b> oyunçu artıq meydandadır</span>
+          </motion.div>
+        )}
       </div>
     </aside>
   );
@@ -101,7 +103,7 @@ function ErrorLine({ err }) {
 }
 
 // ───────────────────────── Giriş ─────────────────────────
-export function LoginForm({ next, players }) {
+export function LoginForm({ next, players, demo }) {
   const { setUser, toast } = useApp();
   const router = useRouter();
   const ready = useReady();
@@ -146,16 +148,18 @@ export function LoginForm({ next, players }) {
         </button>
       </form>
 
-      <div className="au-demo">
-        <span className="au-or"><i />Demo hesablarla sına<i /></span>
-        <div className="au-demo-row">
-          {DEMOS.map(([label, email, password, I]) => (
-            <button key={email} type="button" className="au-dc" disabled={busy} onClick={() => { setF({ email, password }); login({ email, password }); }}>
-              <I /><span><b>{label}</b><span className="tiny dim">{email}</span></span>
-            </button>
-          ))}
+      {demo && (
+        <div className="au-demo">
+          <span className="au-or"><i />Demo hesablarla sına<i /></span>
+          <div className="au-demo-row">
+            {DEMOS.map(([label, email, password, I]) => (
+              <button key={email} type="button" className="au-dc" disabled={busy} onClick={() => { setF({ email, password }); login({ email, password }); }}>
+                <I /><span><b>{label}</b><span className="tiny dim">{email}</span></span>
+              </button>
+            ))}
+          </div>
         </div>
-      </div>
+      )}
 
       <p className="small muted au-switch">Hesabın yoxdur? <Link href={`/qeydiyyat${next ? `?next=${encodeURIComponent(next)}` : ''}`} className="neon hover-neon"><b>Qeydiyyatdan keç</b></Link></p>
     </AuthShell>

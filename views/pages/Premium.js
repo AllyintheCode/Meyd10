@@ -1,5 +1,6 @@
 'use client';
-// Premium planları: coin və ya (demo) kartla aktivləşdirmə, müqayisə cədvəli, FAQ.
+// Premium planları: coin ilə (demo rejimində həm də simulyasiya olunan kartla) aktivləşdirmə, müqayisə cədvəli, FAQ.
+// card=false olanda (real rejim, ödəniş şlüzü hələ yoxdur) yalnız coin ilə ödəniş göstərilir.
 import Link from 'next/link';
 import { useState } from 'react';
 import { motion } from 'framer-motion';
@@ -26,14 +27,14 @@ const COMPARE = [
   ['Şəxsi menecer', false, false, true],
 ];
 
-export default function Premium() {
+export default function Premium({ card = false }) {
   const { user, setUser } = useApp();
   const need = useRequireAuth();
   const [run, busy] = useRun();
   const [plan, setPlan] = useState(null);
   const [method, setMethod] = useState('coin');
 
-  const open = (p) => { if (!need()) return; setMethod((user?.coins || 0) >= p.coin ? 'coin' : 'card'); setPlan(p); };
+  const open = (p) => { if (!need()) return; setMethod(card && (user?.coins || 0) < p.coin ? 'card' : 'coin'); setPlan(p); };
   const buy = () => run('buy', () => api('/premium', { method: 'POST', body: { plan: plan.id, method } }), {
     ok: `MEYD10 ${plan.name} aktivləşdi! ⚡`, onOk: (r) => { setUser(r.user); setPlan(null); },
   });
@@ -60,9 +61,13 @@ export default function Premium() {
                     <div className="row" style={{ gap: 10 }}><span className="pr-ic"><I /></span><b className="f-head" style={{ fontSize: 24 }}>{p.name}</b></div>
                     <p className="small muted">{p.tagline}</p>
                     <div className="pr-price">
-                      <b className="f-head">{p.price ? p.price.toFixed(2) : '0'}</b><span>₼ / ay</span>
+                      {card || !p.coin
+                        ? <><b className="f-head">{p.price ? p.price.toFixed(2) : '0'}</b><span>₼ / ay</span></>
+                        : <><b className="f-head">{num(p.coin)}</b><span>coin / ay</span></>}
                     </div>
-                    {p.coin > 0 && <span className="pr-coin"><Coins />və ya {num(p.coin)} coin</span>}
+                    {p.coin > 0 && (card
+                      ? <span className="pr-coin"><Coins />və ya {num(p.coin)} coin</span>
+                      : <span className="pr-coin"><CreditCard />Kartla ödəniş ({p.price.toFixed(2)} ₼) tezliklə</span>)}
                     <ul className="pr-feats">
                       {p.features.map((f) => <li key={f}><Check />{f}</li>)}
                     </ul>
@@ -111,7 +116,9 @@ export default function Premium() {
             <Faq items={[
               ['Abunəlik avtomatik yenilənir?', 'Xeyr. Hər alış 30 gün qüvvədədir. Müddət bitəndə hesabın avtomatik pulsuz plana keçir.'],
               ['Coinlə ödəniş necə işləyir?', 'Balansındakı coin dərhal çıxılır və plan aktivləşir. Coinləri oyunlar, qələbələr, turnirlər və dəvətlər üçün qazanırsan.'],
-              ['Kartla ödəniş təhlükəsizdir?', 'Bu demo versiyada kart ödənişi simulyasiya olunur — heç bir kart məlumatı soruşulmur və saxlanılmır. Real versiyada bank ödəniş şlüzü qoşulacaq.'],
+              card
+                ? ['Kartla ödəniş təhlükəsizdir?', 'Bu demo versiyada kart ödənişi simulyasiya olunur — heç bir kart məlumatı soruşulmur və saxlanılmır. Real versiyada bank ödəniş şlüzü qoşulacaq.']
+                : ['Kartla ödəmək olar?', 'Kartla ödəniş tezliklə əlavə olunacaq. Hələlik Premium-u qazandığın coinlərlə aktivləşdirə bilərsən — heç bir kart məlumatı soruşulmur.'],
               ['Planı dəyişə bilərəm?', 'Bəli, istənilən vaxt Pro-dan Elite-a keçə bilərsən. Yeni plan 30 gün əlavə edilir.'],
             ]} />
           </Reveal>
@@ -121,14 +128,14 @@ export default function Premium() {
       <Modal open={!!plan} onClose={() => setPlan(null)} title={plan ? `MEYD10 ${plan.name}` : ''} subtitle="30 günlük üzvlük">
         {plan && (
           <div className="stack" style={{ gap: 18 }}>
-            <Seg options={[['coin', 'MEYD10 Coin'], ['card', 'Bank kartı']]} value={method} onChange={setMethod} />
+            {card && <Seg options={[['coin', 'MEYD10 Coin'], ['card', 'Bank kartı']]} value={method} onChange={setMethod} />}
             {method === 'coin' ? (
               <div className="pr-sum">
                 <div className="row between"><span className="muted">Balans</span><b>{num(user?.coins)} coin</b></div>
                 <div className="row between"><span className="muted">Qiymət</span><b>−{num(plan.coin)} coin</b></div>
                 <div className="divider" style={{ margin: '4px 0' }} />
                 <div className="row between"><span>Qalıq</span><b className={enough ? 'neon' : ''} style={!enough ? { color: 'var(--red)' } : undefined}>{num((user?.coins || 0) - plan.coin)} coin</b></div>
-                {!enough && <p className="tiny" style={{ color: 'var(--red)' }}>Kifayət qədər coin yoxdur. Tapşırıqları yerinə yetir və ya kartla ödə.</p>}
+                {!enough && <p className="tiny" style={{ color: 'var(--red)' }}>Kifayət qədər coin yoxdur. Tapşırıqları yerinə yetir{card ? ' və ya kartla ödə' : ' — coin qazandıqca aktivləşdirə bilərsən'}.</p>}
               </div>
             ) : (
               <motion.div className="pr-cardmock" initial={{ rotateX: 20, opacity: 0 }} animate={{ rotateX: 0, opacity: 1 }} transition={{ duration: 0.6, ease: EASE }}>

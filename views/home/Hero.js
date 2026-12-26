@@ -91,7 +91,9 @@ export default function Hero({ listings, stats, showreel = true }) {
       <motion.div className="wrap hero-in" style={{ y: yContent, opacity: fade }}>
         <div className="hero-main">
           <motion.div className="hero-tag" {...fadeUp(0.05)}>
-            <span className="live-dot" /> Bakıda indi <b className="mono">{stats.listings}</b> aktiv oyun axtarışı
+            <span className="live-dot" /> {stats.listings > 0
+              ? <>Bakıda indi <b className="mono">{stats.listings}</b> aktiv oyun axtarışı</>
+              : <>Bakıda ilk oyunu sən başlat</>}
           </motion.div>
           <h1 className="hero-title">
             <span className="ln"><motion.span {...line(0)}>Rəqibini tap.</motion.span></span>
@@ -151,6 +153,16 @@ export default function Hero({ listings, stats, showreel = true }) {
               </Link>
             </motion.div>
           ))}
+          {listings.length === 0 && (
+            <Link href="/reqibtap/yeni" className="hl-item">
+              <span className="hl-ico">⚽</span>
+              <span className="grow">
+                <b>Hələ aktiv axtarış yoxdur</b>
+                <span className="tiny dim">İlk elanı sən yarat — rəqiblər səni tapsın.</span>
+              </span>
+              <ArrowRight style={{ width: 16, color: 'var(--neon)' }} />
+            </Link>
+          )}
         </motion.aside>
       </motion.div>
 
@@ -163,11 +175,14 @@ export default function Hero({ listings, stats, showreel = true }) {
             </button>
           ))}
         </div>
-        <div className="hero-stats hide-m">
-          <div><b><CountUp to={stats.players} /></b><span>oyunçu</span></div>
-          <div><b><CountUp to={stats.arenas} /></b><span>arena</span></div>
-          <div><b><CountUp to={stats.tournaments} /></b><span>turnir</span></div>
-        </div>
+        {/* Yeni saytda "1 oyunçu · 0 arena" kimi rəqəmlər göstərilmir. */}
+        {stats.players >= 10 && (
+          <div className="hero-stats hide-m">
+            <div><b><CountUp to={stats.players} /></b><span>oyunçu</span></div>
+            {stats.arenas > 0 && <div><b><CountUp to={stats.arenas} /></b><span>arena</span></div>}
+            {stats.tournaments > 0 && <div><b><CountUp to={stats.tournaments} /></b><span>turnir</span></div>}
+          </div>
+        )}
       </div>
       <div className="scroll-cue" aria-hidden><span>Aşağı</span><i /></div>
       {showreel && <Showreel open={reel} onClose={() => setReel(false)} />}

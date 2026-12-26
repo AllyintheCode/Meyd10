@@ -3,7 +3,8 @@ import { dispatch } from '@/controllers';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
-const handle = (req, { params }) => dispatch(req, params.slug);
+// Next 15: params Promise-dir.
+const handle = async (req, { params }) => dispatch(req, (await params).slug);
 
 export const GET = handle;
 export const POST = handle;

@@ -1,1 +1,25 @@
+# Asılılıqlar
 node_modules
+
+# Next.js build nəticəsi (Vercel özü yığır)
+.next
+.next-*
+out
+
+# Lokal məlumat bazası və yüklənən fayllar (Vercel-də Postgres + Blob istifadə olunur)
+data/
+
+# Gizli açarlar
+.env
+.env*.local
+
+# Vercel CLI
+.vercel
+
+# Şəxsi redaktor ayarları
+.claude/settings.local.json
+
+# Loglar və sistem faylları
+*.log
+.DS_Store
+Thumbs.db

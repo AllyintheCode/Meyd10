@@ -1,3 +1,4 @@
+import { loadDb } from '@/lib/db';
 import { currentUserRecord } from '@/lib/auth';
 import { Tournaments, presentTournament } from '@/models';
 import PageHero from '@/views/site/PageHero';
@@ -5,8 +6,9 @@ import TournamentList from '@/views/pages/Tournaments';
 
 export const metadata = { title: 'Turnirlər və liqalar' };
 
-export default function TournamentsPage() {
-  const u = currentUserRecord();
+export default async function TournamentsPage() {
+  await loadDb();
+  const u = await currentUserRecord();
   const order = { active: 0, upcoming: 1, finished: 2 };
   const list = Tournaments.all().map((t) => presentTournament(t, u?.id))
     .sort((a, b) => (order[a.status] - order[b.status]) || a.startDate.localeCompare(b.startDate));

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { Plus } from 'lucide-react';
+import { loadDb } from '@/lib/db';
 import { currentUserRecord } from '@/lib/auth';
 import { queryListings } from '@/controllers/listings';
 import PageHero from '@/views/site/PageHero';
@@ -7,8 +8,10 @@ import ReqibtapExplorer from '@/views/pages/Reqibtap';
 
 export const metadata = { title: 'RəqibTap — rəqib və komanda yoldaşı tap' };
 
-export default function ReqibtapPage({ searchParams }) {
-  const u = currentUserRecord();
+export default async function ReqibtapPage({ searchParams }) {
+  const sp = { ...(await searchParams) };
+  await loadDb();
+  const u = await currentUserRecord();
   const listings = queryListings({}, u?.id);
   return (
     <>
@@ -26,7 +29,7 @@ export default function ReqibtapPage({ searchParams }) {
           <span className="pill-note"><span className="live-dot" />{listings.length} aktiv elan · {new Set(listings.map((l) => l.cat)).size} kateqoriya</span>
         </div>
       </PageHero>
-      <ReqibtapExplorer key={JSON.stringify(searchParams)} listings={listings} initial={searchParams} />
+      <ReqibtapExplorer key={JSON.stringify(sp)} listings={listings} initial={sp} />
     </>
   );
 }

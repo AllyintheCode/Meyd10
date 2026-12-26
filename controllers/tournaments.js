@@ -1,8 +1,8 @@
 import { route, fail, requireUser, requireRole, str, int } from './router';
-import { Tournaments, Users, presentTournament, notify, addCoins } from '@/models';
+import { Tournaments, Users, presentTournament, notify, addCoins, MEDIA_IMG_RE } from '@/models';
 import { ALL_CATS, AREAS } from '@/lib/constants';
 
-const MEDIA_RE = /^\/(media\/img|api\/media)\//;
+const MEDIA_RE = MEDIA_IMG_RE;
 const DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
 
 function getT(id) {

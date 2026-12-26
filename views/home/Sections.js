@@ -5,7 +5,7 @@ import { AnimatePresence, motion, useScroll, useSpring, useTransform, useVelocit
 import { ArrowRight, ArrowUpRight, Play, Swords, SlidersHorizontal, Send, Trophy, Crown, Building2, CalendarCheck, Star, BarChart3, Megaphone, Check, Plus } from 'lucide-react';
 import { CATEGORIES, ACTIVE_CATS, TASKS, PLANS, TILE_DEFAULT_SIZE } from '@/lib/constants';
 import { Reveal, Stagger, Item, SplitWords, MaskReveal, CountUp, Magnetic, Marquee, Parallax, Tilt } from '../motion';
-import { Avatar, PremiumBadge, Countdown, StatusBadge } from '../ui';
+import { Avatar, PremiumBadge, Countdown, StatusBadge, Empty } from '../ui';
 import { ListingCard, ArenaCard, TournamentCard } from '../cards';
 import Showreel from '../site/Showreel';
 
@@ -69,7 +69,7 @@ function CatTile({ c, count }) {
         <span className="ct-emoji">{c.emoji}</span>
         <div className="ct-body">
           <h3>{c.name}</h3>
-          <span className="ct-count"><span className="live-dot" />{count || 0} aktiv elan</span>
+          <span className="ct-count">{count ? <><span className="live-dot" />{count} aktiv elan</> : 'İlk elanı sən yarat'}</span>
         </div>
         <span className="ct-go"><ArrowUpRight /></span>
       </Link>
@@ -137,18 +137,28 @@ export function RaqibShowcase({ listings }) {
           </div>
         </div>
         <div className="rt-right">
-          <div className="scroll-x" style={{ marginBottom: 22 }}>
-            {cats.map(([id, n]) => <button key={id} className={`chip ${f === id ? 'on' : ''}`} onClick={() => setF(id)}>{n}</button>)}
-          </div>
-          <motion.div layout className="rt-cards">
-            <AnimatePresence mode="popLayout">
-              {shown.map((l) => (
-                <motion.div key={l.id} layout initial={{ opacity: 0, scale: 0.94, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.94 }} transition={{ duration: 0.5, ease: EASE }}>
-                  <ListingCard l={l} />
-                </motion.div>
-              ))}
-            </AnimatePresence>
-          </motion.div>
+          {listings.length === 0 ? (
+            <Reveal>
+              <Empty icon="⚔️" title="Hələ aktiv elan yoxdur" text="İlk elanı sən yarat — futbol, tennis, bilyard, nərd və ya EA FC üçün rəqib və komanda yoldaşı tap.">
+                <Link href="/reqibtap/yeni" className="btn btn-primary"><Plus />Elan yarat</Link>
+              </Empty>
+            </Reveal>
+          ) : (
+            <>
+              <div className="scroll-x" style={{ marginBottom: 22 }}>
+                {cats.map(([id, n]) => <button key={id} className={`chip ${f === id ? 'on' : ''}`} onClick={() => setF(id)}>{n}</button>)}
+              </div>
+              <motion.div layout className="rt-cards">
+                <AnimatePresence mode="popLayout">
+                  {shown.map((l) => (
+                    <motion.div key={l.id} layout initial={{ opacity: 0, scale: 0.94, y: 20 }} animate={{ opacity: 1, scale: 1, y: 0 }} exit={{ opacity: 0, scale: 0.94 }} transition={{ duration: 0.5, ease: EASE }}>
+                      <ListingCard l={l} />
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+              </motion.div>
+            </>
+          )}
         </div>
       </div>
     </section>

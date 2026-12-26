@@ -1,6 +1,8 @@
 // Kiçik API router-i: app/api/[...slug]/route.js bütün sorğuları bura ötürür.
+// GET sorğuları kilidsiz oxu ilə, qalanları yazma tranzaksiyasında işləyir (lib/db.js).
 import { NextResponse } from 'next/server';
 import { currentUserRecord } from '@/lib/auth';
+import { transaction, readRequest } from '@/lib/db';
 
 export class HttpError extends Error {
   constructor(status, message) {
@@ -11,6 +13,8 @@ export class HttpError extends Error {
 export const fail = (status, message) => {
   throw new HttpError(status, message);
 };
+/** Xəta cavabı qaytarır, amma tranzaksiyanı ləğv etmir — məs. uğursuz giriş cəhdini yadda saxlamaq üçün. */
+export const reject = (status, message) => NextResponse.json({ error: message }, { status });
 
 const routes = [];
 export function route(method, pattern, handler) {
@@ -35,6 +39,8 @@ export const int = (v, min, max, def = min) => {
   if (Number.isNaN(n)) return def;
   return Math.min(max, Math.max(min, n));
 };
+/** Müştərinin IP ünvanı (Vercel x-real-ip başlığını özü təyin edir). */
+export const clientIp = (req) => req.headers.get('x-real-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() || 'local';
 
 export async function dispatch(req, slug = []) {
   const path = '/' + slug.join('/');
@@ -45,21 +51,27 @@ export async function dispatch(req, slug = []) {
 
   const m = r.re.exec(path);
   const params = {};
-  r.keys.forEach((k, i) => { params[k] = decodeURIComponent(m[i + 1]); });
+  try {
+    r.keys.forEach((k, i) => { params[k] = decodeURIComponent(m[i + 1]); });
+  } catch {
+    return NextResponse.json({ error: 'Ünvan düzgün deyil' }, { status: 400 });
+  }
+  const query = new URL(req.url).searchParams;
   let cached;
-  const ctx = {
-    req, params, query: new URL(req.url).searchParams, user: currentUserRecord(),
-    body: async () => {
-      if (cached === undefined) {
-        try { cached = await req.json(); } catch { cached = {}; }
-      }
-      return cached || {};
-    },
+  const body = async () => {
+    if (cached === undefined) {
+      try { cached = await req.json(); } catch { cached = {}; }
+    }
+    return cached || {};
+  };
+  // GET təkrar icra oluna bilər (readRequest), ona görə kontekst hər dəfə yenidən qurulur.
+  const exec = async () => {
+    const ctx = { req, params, query, body, user: await currentUserRecord() };
+    const out = await r.handler(ctx);
+    return out instanceof Response ? out : NextResponse.json(out ?? { ok: true });
   };
   try {
-    const out = await r.handler(ctx);
-    if (out instanceof Response) return out;
-    return NextResponse.json(out ?? { ok: true });
+    return await (req.method === 'GET' ? readRequest(exec) : transaction(exec));
   } catch (e) {
     if (e instanceof HttpError) return NextResponse.json({ error: e.message }, { status: e.status });
     console.error('[api]', req.method, path, e);

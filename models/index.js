@@ -1,5 +1,6 @@
 // MODEL qatı — bütün verilənlər bazası əməliyyatları və təqdimat (projection) funksiyaları.
 import { db, save, nextId } from '@/lib/db';
+import { DEMO_ENV } from '@/lib/env';
 import { catById, areaById, CATEGORIES, HOME_SECTIONS, TILE_SIZES, TILE_DEFAULT_SIZE } from '@/lib/constants';
 
 function collection(name) {
@@ -58,8 +59,16 @@ export const Contacts = collection('contacts');
 // ───────────── Sayt ayarları: ana səhifə ─────────────
 // db.settings.home = { sections: { [id]: boolean }, categories: [{ id, name, emoji, img, video, size, visible }] }
 // Açarı olmayan bölmə "açıq" sayılır; categories boşdursa standart siyahı istifadə olunur.
-export const HOME_IMG_RE = /^\/(media\/img\/[a-z0-9-]+\.(webp|jpe?g|png)|api\/media\/[a-z0-9-]+\.(webp|jpe?g|png|gif))$/i;
-export const HOME_VID_RE = /^\/(media\/v\/[a-z0-9-]+\.mp4|api\/media\/[a-z0-9-]+\.(mp4|webm|mov))$/i;
+// Vercel Blob-a yüklənmiş fayllar (controllers/media.js: uploads/<ad>-<təsadüfi>.<ext>).
+const BLOB_FILE = String.raw`https://[a-z0-9-]+\.public\.blob\.vercel-storage\.com/uploads/[a-z0-9._-]+`;
+const IMG = 'webp|jpe?g|png|gif';
+const VID = 'mp4|webm|mov';
+export const HOME_IMG_RE = new RegExp(String.raw`^(/media/img/[a-z0-9-]+\.(webp|jpe?g|png)|/api/media/[a-z0-9-]+\.(${IMG})|${BLOB_FILE}\.(${IMG}))$`, 'i');
+export const HOME_VID_RE = new RegExp(String.raw`^(/media/v/[a-z0-9-]+\.mp4|/api/media/[a-z0-9-]+\.(${VID})|${BLOB_FILE}\.(${VID}))$`, 'i');
+/** Avatar və turnir şəkli: saytın öz mediası, lokal yükləmə və ya Vercel Blob şəkli. */
+export const MEDIA_IMG_RE = new RegExp(String.raw`^(/(media/img|api/media)/|${BLOB_FILE}\.(${IMG})$)`, 'i');
+/** Arena foto və videosu. */
+export const MEDIA_ANY_RE = new RegExp(String.raw`^(/(media/(img|v)|api/media)/|${BLOB_FILE}\.(${IMG}|${VID})$)`, 'i');
 const SIZE_IDS = TILE_SIZES.map((s) => s.id);
 
 export const defaultHomeCat = (c) => ({
@@ -130,6 +139,35 @@ export const Home = {
 
 // ───────────── Domain köməkçiləri ─────────────
 export const isPremium = (u) => !!(u?.premium && new Date(u.premium.until) > new Date());
+
+// ───────────── Demo rejimi ─────────────
+/** Bazadakı məlumat demo seed-dən yaranıbsa true (köhnə lokal bazalarda "demo" sahəsi yoxdur — demo sayılır). */
+export const isDemoData = () => db().demo !== false;
+/** Demo hesablarla giriş və simulyasiya edilmiş kart ödənişi yalnız demo rejimində və demo məlumatda açıqdır. */
+export const demoActive = () => DEMO_ENV && isDemoData();
+export const DEMO_LOGINS = ['demo@meyd10.az', 'biznes@meyd10.az'];
+
+// ───────────── Sürət limiti (şifrə təxmini və spam qoruması) ─────────────
+// db.rate = { [açar]: { n, reset } } — müddəti bitən açarlar hər yazıda təmizlənir.
+export const Rate = {
+  blocked(key, limit) {
+    const r = db().rate?.[key];
+    return !!r && r.reset > Date.now() && r.n >= limit;
+  },
+  hit(key, windowMs) {
+    const d = db();
+    const now = Date.now();
+    d.rate = d.rate || {};
+    for (const k of Object.keys(d.rate)) if (d.rate[k].reset <= now) delete d.rate[k];
+    if (d.rate[key]) d.rate[key].n += 1;
+    else d.rate[key] = { n: 1, reset: now + windowMs };
+    save();
+  },
+  clear(key) {
+    const d = db();
+    if (d.rate?.[key]) { delete d.rate[key]; save(); }
+  },
+};
 
 export function notify(userId, type, text, link = null) {
   if (!userId) return;

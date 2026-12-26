@@ -1,9 +1,9 @@
 import { route, fail, requireUser, requireRole, str, int } from './router';
-import { Arenas, Bookings, Reviews, Users, presentArena, notify, addCoins, isPremium } from '@/models';
+import { Arenas, Bookings, Reviews, Users, presentArena, notify, addCoins, isPremium, MEDIA_ANY_RE } from '@/models';
 import { ALL_CATS, AREAS, SERVICES, ARENA_PROMO_COST, areaById } from '@/lib/constants';
 import { ymd, addDays, hourLabel, niceDate } from '@/lib/util';
 
-const MEDIA_RE = /^\/(media\/(img|v)|api\/media)\//;
+const MEDIA_RE = MEDIA_ANY_RE;
 
 export function arenaSlots(a, date) {
   const booked = new Set();

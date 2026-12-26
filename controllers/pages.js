@@ -1,8 +1,9 @@
 // Server səhifələri üçün məlumat yükləyiciləri (Route → Controller → Model → View).
 import {
   Users, Listings, Applications, Arenas, Reviews, Bookings, Tournaments, Notifications, CoinTx, Reports, Contacts, Messages, Home,
-  publicUser, selfUser, miniUser, presentListing, presentArena, presentTournament, isPremium,
+  publicUser, selfUser, miniUser, presentListing, presentArena, presentTournament, isPremium, isDemoData,
 } from '@/models';
+import { DEMO_ENV } from '@/lib/env';
 import { queryListings } from './listings';
 import { arenaSlots } from './arenas';
 import { taskStates } from './social';
@@ -223,6 +224,8 @@ export function adminData() {
     revenue: series(14, (d) => live.filter((b) => b.date === d && b.status === 'confirmed').reduce((s, b) => s + b.total, 0)),
     byCat: Object.entries(byCat).map(([label, value]) => ({ label, value })).sort((a, b) => b.value - a.value),
     activity,
+    // Sıfırlama yalnız demo məlumatda mümkündür; toDemo=false olduqda demo silinib təmiz baza yaradılır.
+    reset: { allowed: isDemoData(), toDemo: DEMO_ENV },
   };
 }
 

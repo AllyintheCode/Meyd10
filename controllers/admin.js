@@ -1,6 +1,7 @@
 import { route, fail, requireRole, int, str } from './router';
 import {
   Users, Listings, Applications, Reports, Contacts, Bookings, Messages, Notifications, Home, HOME_IMG_RE, HOME_VID_RE, addCoins, notify, selfUser,
+  isDemoData,
 } from '@/models';
 import { db, resetDb } from '@/lib/db';
 import { addDays } from '@/lib/util';
@@ -122,6 +123,8 @@ route('GET', '/admin/export', (ctx) => {
 
 route('POST', '/admin/reset', (ctx) => {
   requireRole(ctx, 'admin');
+  // Yalnız demo məlumat sıfırlana bilər (DEMO_MODE=0 olduqda demo → təmiz baza keçidi). Real məlumat qorunur.
+  if (!isDemoData()) fail(403, 'Real məlumatlar sıfırlana bilməz — bu əməliyyat yalnız demo məlumatlar üçündür');
   resetDb();
   return { ok: true };
 });

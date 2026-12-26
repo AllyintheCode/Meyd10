@@ -1,3 +1,4 @@
+import { loadDb } from '@/lib/db';
 import { leaderboard } from '@/controllers/pages';
 import { ALL_CATS } from '@/lib/constants';
 import PageHero from '@/views/site/PageHero';
@@ -5,8 +6,10 @@ import Rating from '@/views/pages/Rating';
 
 export const metadata = { title: 'Reytinq — meydanın liderləri' };
 
-export default function RatingPage({ searchParams }) {
-  const cat = ALL_CATS.some((c) => c.id === searchParams.cat) ? searchParams.cat : 'all';
+export default async function RatingPage({ searchParams }) {
+  const sp = await searchParams;
+  const cat = ALL_CATS.some((c) => c.id === sp.cat) ? sp.cat : 'all';
+  await loadDb();
   const leaders = leaderboard(cat, 100);
   return (
     <>

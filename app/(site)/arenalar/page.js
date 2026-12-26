@@ -1,10 +1,13 @@
+import { loadDb } from '@/lib/db';
 import { Arenas, presentArena } from '@/models';
 import PageHero from '@/views/site/PageHero';
 import ArenaExplorer from '@/views/pages/Arenas';
 
 export const metadata = { title: 'Arenalar — meydança və klub rezervasiyası' };
 
-export default function ArenasPage({ searchParams }) {
+export default async function ArenasPage({ searchParams }) {
+  const sp = { ...(await searchParams) };
+  await loadDb();
   const arenas = Arenas.where((a) => a.approved).map(presentArena);
   const cats = new Set(arenas.flatMap((a) => a.cats)).size;
   return (
@@ -24,7 +27,7 @@ export default function ArenasPage({ searchParams }) {
           <div><b className="f-head">24/7</b><span>onlayn rezerv</span></div>
         </div>
       </PageHero>
-      <ArenaExplorer key={JSON.stringify(searchParams)} arenas={arenas} initial={searchParams} />
+      <ArenaExplorer key={JSON.stringify(sp)} arenas={arenas} initial={sp} />
     </>
   );
 }

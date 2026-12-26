@@ -1,4 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
+import { loadDb } from '@/lib/db';
 import { currentUserRecord } from '@/lib/auth';
 import {
   adminData, adminUsers, adminListings, adminArenas, adminBookings, adminTournaments, adminReports, adminContacts, businessOwners, homeAdminData,
@@ -13,14 +14,17 @@ const TITLES = {
   turnirler: 'Turnirlər', sikayetler: 'Şikayətlər', mesajlar: 'Əlaqə mesajları',
 };
 
-export function generateMetadata({ params }) {
-  return { title: TITLES[params.section?.[0] || ''] || 'Admin' };
+export async function generateMetadata({ params }) {
+  const { section } = await params;
+  return { title: TITLES[section?.[0] || ''] || 'Admin' };
 }
 
-export default function AdminPage({ params }) {
-  const u = currentUserRecord();
+export default async function AdminPage({ params }) {
+  const { section } = await params;
+  await loadDb();
+  const u = await currentUserRecord();
   if (!u || u.role !== 'admin') redirect('/giris?next=/admin');
-  const parts = params.section || [];
+  const parts = section || [];
   if (parts.length > 1) notFound();
   switch (parts[0] || '') {
     case '': return <Dashboard data={adminData()} />;

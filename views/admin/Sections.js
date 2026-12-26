@@ -66,11 +66,14 @@ export function Dashboard({ data }) {
   const [reset, setReset] = useState(false);
   const [busy, setBusy] = useState(false);
   const { toast } = useApp();
+  // allowed: baza hələ demo məlumatdadır. toDemo=false (DEMO_MODE=0): sıfırlama demo-nu silib təmiz baza yaradır.
+  const canReset = !!data.reset?.allowed;
+  const toDemo = data.reset?.toDemo !== false;
   const doReset = async () => {
     setBusy(true);
     try {
       await api('/admin/reset', { method: 'POST' });
-      toast('Demo məlumatlar bərpa olundu. Yenidən daxil olun.');
+      toast(toDemo ? 'Demo məlumatlar bərpa olundu. Yenidən daxil olun.' : 'Demo məlumatlar silindi — sayt real istifadəyə hazırdır. Yenidən daxil olun.');
       window.location.href = '/giris?next=/admin';
     } catch (e) { toast(e.message, 'err'); setBusy(false); }
   };
@@ -122,15 +125,31 @@ export function Dashboard({ data }) {
         </div>
       </div>
 
-      <div className="adm-danger">
-        <AlertTriangle />
-        <div className="grow">
-          <b>Demo məlumatları sıfırla</b>
-          <span className="small muted">Bütün dəyişikliklər silinəcək və ilkin demo məlumatlar yenidən yaradılacaq. Bütün sessiyalar bağlanacaq.</span>
-        </div>
-        <button className="btn btn-danger btn-sm" onClick={() => setReset(true)}><RotateCcw />Sıfırla</button>
-      </div>
-      <Confirm open={reset} onClose={() => setReset(false)} title="Məlumatları sıfırla?" text="Bu əməliyyat bütün istifadəçi dəyişikliklərini silir və demo məlumatları bərpa edir. Davam edilsin?" onOk={doReset} busy={busy} okLabel="Sıfırla" />
+      {canReset && (toDemo ? (
+        <>
+          <div className="adm-danger">
+            <AlertTriangle />
+            <div className="grow">
+              <b>Demo məlumatları sıfırla</b>
+              <span className="small muted">Bütün dəyişikliklər silinəcək və ilkin demo məlumatlar yenidən yaradılacaq. Bütün sessiyalar bağlanacaq.</span>
+            </div>
+            <button className="btn btn-danger btn-sm" onClick={() => setReset(true)}><RotateCcw />Sıfırla</button>
+          </div>
+          <Confirm open={reset} onClose={() => setReset(false)} title="Məlumatları sıfırla?" text="Bu əməliyyat bütün istifadəçi dəyişikliklərini silir və demo məlumatları bərpa edir. Davam edilsin?" onOk={doReset} busy={busy} okLabel="Sıfırla" />
+        </>
+      ) : (
+        <>
+          <div className="adm-danger">
+            <AlertTriangle />
+            <div className="grow">
+              <b>Demo məlumatları sil və real rejimə keç</b>
+              <span className="small muted">Demo istifadəçilər, elanlar, arenalar, turnirlər və mesajlar silinəcək — yalnız admin hesabı qalacaq (şifrə: ADMIN_PASSWORD). Bundan sonra bu düymə görünməyəcək.</span>
+            </div>
+            <button className="btn btn-danger btn-sm" onClick={() => setReset(true)}><RotateCcw />Real rejimə keç</button>
+          </div>
+          <Confirm open={reset} onClose={() => setReset(false)} title="Real rejimə keçilsin?" text="Bütün demo məlumatlar birdəfəlik silinəcək və sayt boş, real istifadəyə hazır vəziyyətə gələcək. Bu əməliyyat geri qaytarılmır." onOk={doReset} busy={busy} okLabel="Sil və keç" />
+        </>
+      ))}
     </div>
   );
 }
