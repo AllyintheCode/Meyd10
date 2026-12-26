@@ -2,14 +2,16 @@ import './globals.css';
 import './site.css';
 import './pages.css';
 import './panel.css';
-import { Space_Grotesk, Unbounded } from 'next/font/google';
+import localFont from 'next/font/local';
 import { AppProvider } from '@/views/providers';
 import { currentUserRecord } from '@/lib/auth';
 import { selfUser } from '@/models';
 import { BLOB_UPLOADS, SITE_URL } from '@/lib/env';
 
-const grotesk = Space_Grotesk({ subsets: ['latin', 'latin-ext'], variable: '--f-body', display: 'swap' });
-const unbounded = Unbounded({ subsets: ['latin', 'latin-ext'], variable: '--f-head', weight: ['500', '700', '800', '900'], display: 'swap' });
+// Şriftlər layihənin içindədir (app/fonts, latin + latin-ext, variable woff2): build zamanı
+// Google Fonts-a sorğu getmir — Vercel-də next/font/google cavabı pozulanda build dayanırdı.
+const grotesk = localFont({ src: './fonts/SpaceGrotesk.woff2', weight: '300 700', variable: '--f-body', display: 'swap' });
+const unbounded = localFont({ src: './fonts/Unbounded.woff2', weight: '500 900', variable: '--f-head', display: 'swap' });
 
 const OG_IMAGE = '/media/img/w-hero.webp';
 
